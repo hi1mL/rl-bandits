@@ -71,11 +71,16 @@ class Testbed:
         self.n_runs, self.k, self.change_at = n_runs, k, change_at
         self.q_star = self.rng.normal(0.0, 1.0, size=(n_runs, k))
         self._rows = np.arange(n_runs)
+        # Pick each run's shuffle up front, so with the same seed every agent
+        # faces exactly the same change (a fair, paired comparison). Only done
+        # when a change is requested, so stationary runs are unaffected.
+        if change_at is not None:
+            self._q_after = self.rng.permuted(self.q_star, axis=1)
 
     def maybe_change(self, t):
         """Call at the start of step t (0-indexed). Applies the abrupt change once."""
         if self.change_at is not None and t == self.change_at:
-            self.q_star = self.rng.permuted(self.q_star, axis=1)
+            self.q_star = self._q_after
 
     def pull(self, a):
         """Reward for each run's chosen arm."""
@@ -197,7 +202,7 @@ class Softmax(Agent):
 # Experiment runner
 # ---------------------------------------------------------------------------
 
-def run(agent, n_runs=2000, steps=1000, k=10, seed=0, change_at=None):
+def run(agent, n_runs=2000, steps=1000, k=10, seed=0, change_at=None, record_actions=False):
     """Run `agent` on `n_runs` fresh bandits for `steps` steps.
 
     Returns a dict of (n_runs, steps) arrays:
@@ -217,6 +222,9 @@ def run(agent, n_runs=2000, steps=1000, k=10, seed=0, change_at=None):
     agent.reset(n_runs, k, rng)
 
     out = {m: np.zeros((n_runs, steps)) for m in ("reward", "optimal", "regret")}
+    if record_actions:
+        out["action"] = np.zeros((n_runs, steps), dtype=np.int8)
+    out["best_start"] = env.best_arm()          # best arm before any change
     for t in range(steps):
         env.maybe_change(t)
         a = agent.select(t)
@@ -225,6 +233,9 @@ def run(agent, n_runs=2000, steps=1000, k=10, seed=0, change_at=None):
         out["reward"][:, t] = r
         out["optimal"][:, t] = a == env.best_arm()
         out["regret"][:, t] = env.best_value() - env.value_of(a)
+        if record_actions:
+            out["action"][:, t] = a
+    out["best_end"] = env.best_arm()            # best arm after the change (if any)
     return out
 
 
