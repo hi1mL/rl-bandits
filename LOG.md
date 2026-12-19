@@ -110,7 +110,7 @@ Next: Subset B tests what happens when the best arm suddenly moves partway throu
 
 ## Entry 3: Subset B, the shuffle
 
-*Prediction written: [date] · Public post: [link to X post or GitHub Issue] · **Fill this in and post it before the experiment runs.***
+*Prediction written: December 17, 2026* · *Public post: https://x.com/kevin0ay/status/2133426413453631679* · *(Date and link added Dec 19, after the  run and predictions. The X post's timestamp also differs, displaying Dec 16)*
 
 **Setup:**
 - Each run is 10,000 steps.
