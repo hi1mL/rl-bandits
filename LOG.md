@@ -131,6 +131,56 @@ Next: Subset B tests what happens when the best arm suddenly moves partway throu
 4. Based on your answers, do you expect H3 to hold?
 
 **My predictions and reasoning:**
-*[Your words. For each answer, say why. Then add one line on what result would prove you wrong.]*
+*Reasoning: not written down before the results. The one piece I did record beforehand (Dec 14, in my notes) was w.r.t. decaying ε, saying: as decaying ε shrinks, the strategy starts sticking more with what it already, so it should probably adapt very very slowly.*
 
-*--- results go below this line, after the experiment runs ---*
+----------------SUBSET B RESULTS----------------------
+**Run:** Dec 17, 2026, after the predictions above were posted. Setup as planned: 2,000 bandits per configuration, 10,000 steps, shuffle at step 5,000, held-out seed 1000, settings from Subset A (not re-tuned). Every configuration faced the same bandits and the same shuffle. The best arm actually moved in 90.5% of runs; in the rest, the shuffle happened to leave it in place.
+
+Figures: [best-arm picks over time](figures/subset_b_shuffle.png) · [reward lost after the shuffle](figures/subset_b_regret.png) · raw numbers: [results/subset_b.json](results/subset_b.json)
+
+**Reward lost after the shuffle** (total regret from step 5,000 to 10,000; lower is better; ± = 95% confidence interval):
+
+| Strategy | Sample average | Constant α = 0.1 |
+|---|---|---|
+| UCB | **1,772 ± 106** | **223 ± 13** |
+| Softmax | 4,099 ± 125 | 592 ± 21 |
+| Fixed ε | 5,160 ± 168 | 886 ± 23 |
+| Decaying ε | 5,766 ± 196 | 1,512 ± 93 |
+| Greedy | 6,812 ± 207 | 1,513 ± 96 |
+
+**Best-arm picks before and after the shuffle:**
+
+| Strategy · rule | Before (steps 4,000–4,999) | End (steps 9,000–9,999) | Steps to get back to its before level | Late picks still on the OLD best arm | Runs stuck (<10% best-arm picks at end) |
+|---|---|---|---|---|---|
+| UCB · sample avg | 96.5% | 74.5% | never | 10.2% | 24.3% |
+| Softmax · sample avg | 74.9% | 51.3% | never | 24.1% | 25.7% |
+| Fixed ε · sample avg | 86.1% | 36.1% | never | 41.7% | 59.2% |
+| Decaying ε · sample avg | 84.3% | 22.7% | never | 57.6% | 76.6% |
+| Greedy · sample avg | 35.6% | 16.0% | never | 33.6% | 83.5% |
+| UCB · constant α | 85.3% | 87.0% | 3,691 | 0.8% | 10.1% |
+| Softmax · constant α | 74.1% | 74.5% | 1,954 | 3.6% | 2.4% |
+| Fixed ε · constant α | 82.3% | 82.0% | 3,520 | 2.2% | 1.5% |
+| Decaying ε · constant α | 84.2% | 55.3% | never | 10.1% | 43.6% |
+| Greedy · constant α | 59.6% | 54.4% | never | 10.0% | 45.1% |
+
+"Steps to get back" uses a 100-step moving average. "Never" means not within the remaining 5,000 steps. "Late picks still on the OLD best arm" counts only runs where the best arm actually moved, in the last 1,000 steps.
+
+**Against my four questions:**
+1. **Ranking:** by reward lost after the shuffle, the order was UCB, softmax, fixed ε, decaying ε, greedy, the same under both learning rules. With constant α, decaying ε and greedy were tied.
+2. **Learning rule:** constant α didn't change the order, but it cut the reward lost after the shuffle for every strategy: about 8× for UCB, 7× for softmax, 5.8× for fixed ε, 4.5× for greedy and 3.8× for decaying ε.
+3. **Never recovered:** with sample averages, no strategy got back to its pre-shuffle level within 5,000 steps. Decaying ε still sent 57.6% of its late picks to the old best arm. With constant α, greedy and decaying ε never got back; about 44% of their runs were stuck.
+4. **H3:** fixed ε adapted better than decaying ε and greedy under both rules, but worse than UCB and softmax.
+
+**Other observations:**
+- Constant α changed behavior **before** the shuffle too: UCB's best-arm picks were 85.3% with constant α vs 96.5% with sample averages, and greedy's were 59.6% vs 35.6%.
+- **Supplementary measure, added after the first run (not in my plan above):** the planned "back to its own before level" measure is harsh on strategies that started high, so I also measured steps until best-arm picks reached a common 50%. With constant α: UCB 104, softmax 156, fixed ε 439, greedy 1,439, decaying ε 1,671. With sample averages, only UCB (971) and softmax (4,143) reached 50% at all.
+
+**Limitations:** the settings were tuned for Subset A, where nothing changes, and weren't re-tuned for a changing world. Only one α (0.1) was tested, with one abrupt shuffle at one point in time.
+
+**Code changes for this run:** each bandit's shuffle is now chosen in advance, so every strategy faces the same change. The runner can also record which arm was chosen at each step. Neither change affects Subset A's results.
+
+**Was I right?**
+*My UCB prediction was correct, it did end up first. And my greedy prediction was also accurate; ending up last. However, decaying ε was not the second best again, and that position belongs to softmax instead. Decaying ε was the second first, being topped by fixed ε and leading greedy. 3 of my initial predictions were wrong.
+
+**What I learned / what's next:**
+*I severely underestimated softmax compared to decaying greedy. Additionally, despite UCB having the superior performance to all other 4 strategies, it takes nearly double the steps to get back to its before level comapred to Softmax.*
