@@ -184,3 +184,27 @@ Figures: [best-arm picks over time](figures/subset_b_shuffle.png) · [reward los
 
 **What I learned / what's next:**
 *I severely underestimated softmax compared to decaying greedy. Additionally, despite UCB having the superior performance to all other 4 strategies, it takes nearly double the steps to get back to its before level comapred to Softmax.*
+
+
+---
+
+# Entry 4: Can You Beat UCB? (initial player predictions)
+
+*Prediction written: December 21, 2026 · Public post: https://x.com/kevin0ay/status/2135089175661556122 ·*
+
+**Setup:**
+Players are given 10 slot machines to play and 100 pulls. Each machine shows the pull count and the average so far; the same information the algorithsm get.
+
+Once all 100 pulls are used up, a final end screen shows each machine's true average. It compares the coins lost by the player with what was lost by UCB, Softmax, ε-greedy, decaying ε, and greedy, averaged over 1000 games.
+
+The in-game algorithms are checked against the original study and match the Python numbers, within normal noise.
+
+**My Predictions:**
+1. More players than not will lose more coins over a 100-pull run than UCB, Softmax, and decaying ε, but potentially beat fixed ε and greedy, though this is a generalization of player decision-making.
+ * Why? *UCB, Softmax, and decaying ε are most specially designed to catch the best machine the fastest, whereas human-decision making can likely differ far more and present its own biases that favor one machine over another, even if it isn't the best one.*
+2. Players will most likely try all 10 machines, but try several of those 10 machines either too many or too few times to discover what the real highest average payout of a machine is, therefore losing out on lots of coins.
+ * Why? *Having pre-conceived biases or biases that strengthen as they develop an initial idea of the reward of each machine. By this I mean: if a player feels that one machine tends to have a lower reward after two or three pulls than another machine, even if it happens to have a higher average payout, that player will likely not pull that same machine. This same effect might happen even after just one pull, or if one machine has a true lower average payout, even if their first initial pull on that machine was higher than a couple others, but decently lower after that first pull. A higher average first pull is convincing enough to influence a player to pull it more times after that than they should've. Thus, players will get stuck on certain machines that aren't the true best one, and waste pulls on others will low payouts, and ultimately a higher wasted coin count than UCB, Softmax, and decaying ε because human decision-making is not bias-free.*
+3. Players will most likely either settle on a machine too early or too late compared to UCB.
+ * Why? *Human decision-making is not bias-free, thus players are most likely to make a decision on the best machine before using enough pulls, or after wasting too many pulls on machcines that could've been deductively analyzed to have the unideal average payouts.*
+4. Players will most likely behave like decaying ε; choosing between less and less machines as their pulls gradually run out, and eventually settling on one before then.
+ * Why? *Settling on one machine after trying all machines and reasoning that it is probably the best one functions is a decision-making framework that operates very similarly to decaying ε. Neither process enters will any initial biases, and gradually as more pulls are used, both explore less and exploit the machine(s) believed to be the best.*
