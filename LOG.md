@@ -11,7 +11,7 @@ This is the record of my N-bandit Exploration-Exploitation project in the order 
 | 0 | [Question and hypotheses](#entry-0-the-question-and-hypotheses) | by Nov 15, 2026 | — |
 | 1 | [Rebuilding the textbook results by hand](#entry-1-rebuilding-the-textbook-results-by-hand) | during, Nov 16–25 | Nov 16–25 |
 | 2 | [Subset A: rewards that never change](#entry-2-subset-a-rewards-that-never-change) | by Nov 15 (H1, H2) | Nov 25 |
-| 3 | [Subset B: the shuffle](#entry-3-subset-b-the-shuffle) | *[date]* | not run yet |
+| 3 | [Subset B: the shuffle](#entry-3-subset-b-the-shuffle) | by Dec 17 | Dec 17 |
 
 ---
 
@@ -208,3 +208,39 @@ The in-game algorithms are checked against the original study and match the Pyth
  * Why? *Human decision-making is not bias-free, thus players are most likely to make a decision on the best machine before using enough pulls, or after wasting too many pulls on machcines that could've been deductively analyzed to have the unideal average payouts.*
 4. Players will most likely behave like decaying ε; choosing between less and less machines as their pulls gradually run out, and eventually settling on one before then.
  * Why? *Settling on one machine after trying all machines and reasoning that it is probably the best one functions is a decision-making framework that operates very similarly to decaying ε. Neither process enters will any initial biases, and gradually as more pulls are used, both explore less and exploit the machine(s) believed to be the best.*
+
+------------------------
+**RESULTS**
+*Recorded December 27, 2026.*
+
+**Data:** 13 games played on dates Dec 22–27, 2026, through the "Can you beat UCB?" demo. One earlier game (Dec 21) was my own test and is left out. Games are anonymous, with 10 players total to play. Each game recorded the 10 machines' true averages and all 100 picks.
+
+**Method:** each algorithm was replayed 2,000 times on each game's exact machines, so every comparison is on identical problems. Analysis: `analyze_humans.py`. Data, with dates and times removed: `results/human_games.csv`. Figure: [figures/humans.png](figures/humans.png).
+
+**Results (median across the 13 games):**
+
+| | People | UCB | Softmax | ε-greedy | Decaying ε | Greedy |
+|---|---|---|---|---|---|---|
+| Coins lost (lower is better) | **559** | 338 | 331 | 406 | 432 | 475 |
+| Machines tried (of 10) | 10 | 10 | 6 | 6 | 9 | 3 |
+| Pulls on the best machine | 34% | 55% | 51% | 41% | 48% | 35% |
+| Settled on one machine from pull # | 65 | 85 | 85 | 86 | 92 | 8 |
+| Times switching machines (of 99) | 26 | 37 | 22 | 13 | 36 | 2 |
+
+Algorithm values are averages over their replays on each game's machines, then the median across games. "Settled from pull #" is the pull after which only the most-pulled machine was played.
+
+**Main findings:**
+- **Score:** people beat UCB in **1 of 13** games, and never beat every algorithm. In 9 of 13 games, the player lost more coins than all five algorithms. The median player lost **242 more coins than UCB** (95% confidence interval: 198 to 372).
+- **Exploring:** people tried nearly every machine (median 10 of 10), and 5 of 13 began by trying all 10 in order, the way UCB does. But they switched machines less than UCB (26 vs. 37 times) and settled earlier (pull 65 vs. 85).
+- **Two groups:** 6 of 13 players spent 60–72% of their pulls on the best machine, close to UCB. The other 7 spent only 4–34% there: they explored widely, then committed to a machine that wasn't the best.
+- **Closest algorithm:** comparing each game's exploration stats (machines tried, pulls on the best, when they settled, switches, opening sweep) with each algorithm's, the closest match was decaying ε in 6 games, UCB in 5 and softmax in 2. This is a rough similarity measure, not a precise one.
+
+**Limitations:** 13 games is a small sample, and with anonymous games I can't tell how many different people played. Four games were submitted within seven minutes of each other on Dec 27, possibly by one person. The game's text was in English, while some players were Spanish speakers who got instructions separately. Players were friends and family, not a random sample.
+
+
+**Conclusions**
+* *My predictions were somewhat accurate. (1) Players, on average, lost more coins than all algorithms, even greedy. However, on the games in which a player did outperform greedy or fixed ε, UCB and Softmax pretty much always outperformed the player. Only in one exceptional case did a player outperform UCB. (2 & 3) Players did indeed try all 10 machines, and tended to settle on a machine sooner than UCB. However, players also varied less across all 10 machine pulls. (4) Mostly supported. All 13 players narrowed over the 100-pull duration, and through the middle of the game, people tracked decaying ε almost exactly. 11 of 13 players settled on a single machine before their last pull, at a median of 65. 9 of 13 used just one machine in their final 20 pulls. However, players often started more like UCB (exploring more, 8.9 vs 7.1 machines, but committing harder, 1.6 machines vs 2.8). The main difference was the start and finishing aspect of prediction 4.*
+
+**What I learned / what's next:**
+* *Player behavior differs notably among players. Players often tried all 10 machines, and settled earlier (65 vs 85) and of 13, 7 attempts consisted of the player trying too many machines and settling on a machine that wasn't the best. Players are more likely to either settle too early or too late, and choose a machine they can't confidently say is the best, even after dozens of pulls. From here, I will wrap all the results from this investigation into one final X post and github wrap-up.*
+
