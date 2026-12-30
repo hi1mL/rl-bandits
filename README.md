@@ -14,8 +14,8 @@ They're tested in two settings: one where rewards never change, and one where th
 - [x] Hypotheses H1–H4 ([Entry 0](LOG.md#entry-0-the-question-and-hypotheses))
 - [x] Rebuilt the textbook's results by hand ([Entry 1](LOG.md#entry-1-rebuilding-the-textbook-results-by-hand))
 - [x] Subset A: rewards that never change ([Entry 2](LOG.md#entry-2-subset-a-rewards-that-never-change))
-- [ ] Subset B: the shuffle ([Entry 3](LOG.md#entry-3-subset-b-the-shuffle))
-- [ ] "Can you beat UCB?" interactive demo
+- [x] Subset B: the shuffle ([Entry 3](LOG.md#entry-3-subset-b-the-shuffle))
+- [x] "Can you beat UCB?" interactive demo
 - [ ] Project page
 
 ## Files
