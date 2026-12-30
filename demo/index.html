@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can you beat UCB?</title>
+<meta name="claude:search" content="A browser game where you play ten slot machines for 100 pulls, trying to find the one that pays best. At the end it reveals each machine's true average and compares your choices with exploration algorithms (UCB, softmax, epsilon-greedy and greedy) played on the same machines. A multi-armed bandit game in a red casino style, also known as an explore-vs-exploit challenge.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#5e0b1a;--bg2:#430713;--ink:#fff4e6;--soft:#f3c9cf;--cab:#fff1dc;--cab2:#e9d2b0;--chrome:#2a1218;--gold:#ffc93c;--teal:#17d1b4;--line:#ffffff26}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Bungee,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--bg2);border-bottom:4px solid var(--gold)}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-end;justify-content:space-between}
+h1{font-size:clamp(32px,6vw,52px);color:var(--gold)}
+header p{margin:6px 0 0;color:var(--soft);max-width:62ch}
+.hud{display:flex;gap:10px;flex-wrap:wrap}
+.chip{background:var(--chrome);border:2px solid var(--line);border-radius:14px;padding:8px 14px;min-width:120px}
+.chip span{display:block;font-size:13px;color:var(--soft)}
+.chip b{font-family:Bungee,Impact,sans-serif;font-weight:400;font-size:26px;line-height:1.1}
+</style>
+<header class="band">
+  <div class="wrap">
+    <div>
+      <h1>Can you beat UCB?</h1>
+      <p>Ten slot machines. Each has a hidden average payout, and every pull is a little random. You get 100 pulls: find the best machine without wasting too many on the others.</p>
+    </div>
+    <div class="hud" aria-live="polite">
+      <div class="chip"><span>Pull</span><b id="pullNo">0 / 100</b></div>
+      <div class="chip"><span>Coins</span><b id="coins">0</b></div>
+    </div>
+  </div>
+</header>
+
+<style>
+main{background:radial-gradient(120% 80% at 50% 0%,#7c1428 0%,var(--bg) 60%)}
+.floor{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(10px,1.6vw,20px)}
+@media(max-width:600px){.floor{gap:8px 6px}.m .top{font-size:15px;border-radius:12px 12px 3px 3px}.m .body{padding:6px 5px 8px}.m .win{padding:6px 2px;border-width:2px}.m .pay{font-size:19px}.stat{flex-direction:column;align-items:center;gap:0;margin-top:5px}.lever{display:none}.tlabel{font-size:12px}}
+.m{position:relative;border:0;padding:0;background:none;color:#3a1018;text-align:center;display:flex;flex-direction:column;align-items:stretch}
+.m:disabled{cursor:default}
+.m .top,.m .body,.m .win,.m .pay{display:block}
+.top{background:linear-gradient(#ffd765,#e9a915);border-radius:18px 18px 4px 4px;font-family:Bungee,Impact,sans-serif;font-size:20px;padding:4px 0;box-shadow:inset 0 -3px 0 #b97f07;color:#5a1d00}
+.body{background:linear-gradient(160deg,var(--cab) 0%,var(--cab2) 100%);border-radius:4px 4px 12px 12px;padding:10px 10px 12px;box-shadow:inset -6px 0 0 #00000014,0 8px 0 #2a050c55}
+.win{background:var(--chrome);border-radius:10px;padding:10px 4px;border:3px solid #c9b08a;box-shadow:inset 0 4px 10px #000a}
+.pay{font-family:Bungee,Impact,sans-serif;font-size:clamp(22px,3vw,32px);color:#ffe9a8;line-height:1;min-height:1em;display:block}
+.stat{display:flex;justify-content:space-between;font-size:13px;margin-top:8px;gap:4px}
+.stat b{font-size:15px}
+.lever{position:absolute;right:-9px;top:46px;width:8px;height:44px;background:linear-gradient(90deg,#9aa3ab,#e6ebef,#9aa3ab);border-radius:4px;transform-origin:bottom center;transition:transform .15s}
+.lever::before{content:"";position:absolute;left:-6px;top:-12px;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff7a7a,#c4122c)}
+.m:not(:disabled):hover .body,.m:not(:disabled):focus-visible .body{transform:translateY(-3px)}
+.m .body{transition:transform .12s}
+.m.pulled .lever{transform:rotate(28deg) scaleY(.85)}
+.m.flash .pay{animation:pop .35s ease-out}
+@keyframes pop{0%{transform:scale(1.35);color:#fff}100%{transform:scale(1)}}
+.m.last .win{border-color:var(--gold)}
+.truth{height:10px;border-radius:5px;background:#3a101822;margin-top:8px;overflow:hidden;display:none}
+.truth i{display:block;height:100%;background:#8a2a3a;border-radius:5px}
+.done .truth{display:block}
+.stat span{display:inline}
+.m.best .truth i{background:var(--teal)}
+.m.best .top{background:linear-gradient(#5ff0d8,#12b39b);color:#05362f;box-shadow:inset 0 -3px 0 #0b8a77}
+.tlabel{font-size:13px;margin-top:4px;display:none}
+.done .tlabel{display:block}
+.hint{color:var(--soft);font-size:14px;margin:18px 0 0}
+kbd{background:var(--chrome);border:1px solid var(--line);border-radius:5px;padding:0 6px;font:13px Inter,sans-serif}
+</style>
+<main class="band">
+  <div class="wrap">
+    <div class="floor" id="floor"></div>
+    <p class="hint">Click a machine to pull it, or use keys <kbd>1</kbd>–<kbd>9</kbd> and <kbd>0</kbd> for machine 10. Under each machine you see how often you've pulled it and its average payout so far.</p>
+  </div>
+</main>
+
+<style>
+#result{background:var(--bg2);border-top:4px solid var(--gold);display:none}
+#result.on{display:block}
+#verdict{font-size:clamp(30px,5vw,48px);color:var(--gold)}
+.lead{color:var(--soft);max-width:66ch;margin:10px 0 0}
+.cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);margin-top:28px}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:22px;margin-bottom:6px}
+.sub{color:var(--soft);font-size:14px;margin:0 0 14px}
+.row{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4.5em;align-items:center;gap:10px;margin:8px 0}
+.row .name{font-weight:600}
+.row .bar{height:22px;background:#ffffff14;border-radius:6px;overflow:hidden}
+.row .bar i{display:block;height:100%;background:var(--soft);border-radius:6px}
+.row.you .bar i{background:var(--gold)}
+.row.you .name{color:var(--gold)}
+.row .num{text-align:right;font-variant-numeric:tabular-nums}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fact{background:var(--chrome);border-radius:12px;padding:12px}
+.fact b{font-family:Bungee,Impact,sans-serif;font-weight:400;font-size:26px;display:block;line-height:1.1}
+.fact span{font-size:13px;color:var(--soft)}
+.fact em{font-style:normal;font-size:13px;display:block;margin-top:4px}
+.share{margin-top:18px;background:var(--chrome);border-radius:12px;padding:12px 14px}
+.share p{margin:0 0 10px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.btn{min-height:44px;border-radius:12px;border:0;padding:0 20px;font-weight:700}
+.btn.gold{background:var(--gold);color:#3a1400}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.note{font-size:13px;color:var(--soft);margin:10px 0 0}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+</style>
+<section id="result" class="band" aria-live="polite">
+  <div class="wrap">
+    <h2 id="verdict" class="big"></h2>
+    <p class="lead" id="lead"></p>
+    <div class="cols">
+      <div>
+        <h2>Coins lost by not playing the best machine</h2>
+        <p class="sub">Same 10 machines, 100 pulls. Each algorithm's figure is its average over 1,000 games on these machines. Lower is better.</p>
+        <div id="bars"></div>
+      </div>
+      <div>
+        <h2>How you explored</h2>
+        <p class="sub">Your game, next to UCB's average on the same machines.</p>
+        <div class="facts" id="facts"></div>
+        <div class="share">
+          <p id="shareText"></p>
+          <div class="btns" style="margin-top:0">
+            <button class="btn ghost" id="copy">Copy result</button>
+            <a class="btn gold" id="submit" target="_blank" rel="noopener" hidden>Submit my result</a>
+          </div>
+          <p class="note" id="submitNote" hidden>Submitting sends this game's numbers (your picks and scores, no name or account details) to a Google Form for a student research project on how people explore.</p>
+        </div>
+      </div>
+    </div>
+    <div class="btns"><button class="btn gold" id="again">Play again with new machines</button></div>
+  </div>
+</section>
+
+<style>
+footer{background:var(--bg)}
+footer .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media(max-width:820px){footer .wrap{grid-template-columns:minmax(0,1fr)}}
+footer h2{font-size:18px;color:var(--gold)}
+footer p{margin:6px 0 0;color:var(--soft);font-size:15px}
+</style>
+<footer class="band">
+  <div class="wrap">
+    <div><h2>The dilemma</h2><p>Every pull on a machine you're unsure about could find a better one, or waste a pull. Every pull on your current favourite is safe, but you might be missing something better. That's the exploration–exploitation tradeoff.</p></div>
+    <div><h2>The opponents</h2><p><b>UCB</b> tries the machines it's least sure about. <b>Softmax</b> favours better-looking machines in proportion. <b>ε-greedy</b> plays its favourite but sometimes picks at random. <b>Greedy</b> always plays its favourite. Settings come from the tuned study.</p></div>
+    <div><h2>The rules</h2><p>Each machine's average is drawn at random when the game starts. A pull pays that average plus random noise, so a single pull can mislead you. "Coins lost" uses the machines' true averages, so it measures your choices, not your luck.</p></div>
+  </div>
+</footer>
+
+<script>
+{
+// Google Form for saving results. Paste the form's pre-filled link pieces here;
+// while FORM.url is empty the Submit button stays hidden.
+const FORM = {url: "https://docs.google.com/forms/d/e/1FAIpQLSc84EvzG68CGoO6hZADQ_7fVjhod2DAmYAMLiLOyvlDkZiGGA/viewform", fields: {you: "entry.708003004", ucb: "entry.2137526038", tried: "entry.569357498", best: "entry.639022815", settled: "entry.63130482", picks: "entry.1963075624", machines: "entry.244853036", algos: "entry.1102314790", version: "entry.1448982095"}};
+const VERSION = "1.0 (100 pulls)";
+const K = 10, PULLS = 100, SIMS = 1000, SCALE = 10, BASE = 50;
+const ALGOS = [
+  {key: "ucb", name: "UCB", make: () => ({type: "ucb", c: 1})},
+  {key: "softmax", name: "Softmax", make: () => ({type: "softmax", tau: 0.25})},
+  {key: "eps", name: "ε-greedy", make: () => ({type: "eps", eps: 1 / 16})},
+  {key: "decay", name: "Decaying ε", make: () => ({type: "decay", e0: 1, h: 10})},
+  {key: "greedy", name: "Greedy", make: () => ({type: "eps", eps: 0})},
+];
+
+const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const coins = r => Math.round(BASE + SCALE * r);
+const argmaxRandom = xs => { const m = Math.max(...xs); const ids = xs.map((x, i) => x === m ? i : -1).filter(i => i >= 0); return ids[Math.floor(Math.random() * ids.length)]; };
+
+function choose(cfg, Q, N, t) {
+  if (cfg.type === "eps" || cfg.type === "decay") {
+    const e = cfg.type === "eps" ? cfg.eps : cfg.e0 * cfg.h / (cfg.h + t);
+    return Math.random() < e ? Math.floor(Math.random() * K) : argmaxRandom(Q);
+  }
+  if (cfg.type === "ucb") {
+    const untried = N.map((n, i) => n === 0 ? i : -1).filter(i => i >= 0);
+    if (untried.length) return untried[Math.floor(Math.random() * untried.length)];
+    return argmaxRandom(Q.map((q, i) => q + cfg.c * Math.sqrt(Math.log(t + 1) / N[i])));
+  }
+  const x = Q.map(q => q / cfg.tau), mx = Math.max(...x), w = x.map(v => Math.exp(v - mx)), s = w.reduce((a, b) => a + b, 0);
+  let u = Math.random() * s;
+  for (let i = 0; i < K; i++) { u -= w[i]; if (u <= 0) return i; }
+  return K - 1;
+}
+
+function simulate(cfg, q) {
+  const Q = Array(K).fill(0), N = Array(K).fill(0), best = Math.max(...q), picks = [];
+  let regret = 0;
+  for (let t = 0; t < PULLS; t++) {
+    const a = choose(cfg, Q, N, t), r = q[a] + gauss();
+    N[a]++; Q[a] += (r - Q[a]) / N[a];
+    regret += best - q[a]; picks.push(a);
+  }
+  return {regret, picks};
+}
+
+function profile(picks, q) {
+  const best = q.indexOf(Math.max(...q));
+  const tried = new Set(picks).size;
+  const onBest = picks.filter(a => a === best).length / picks.length;
+  const counts = Array(K).fill(0); picks.forEach(a => counts[a]++);
+  const fav = counts.indexOf(Math.max(...counts));
+  let last = 0; picks.forEach((a, i) => { if (a !== fav) last = i + 1; });
+  return {tried, onBest, settled: last + 1};
+}
+
+let S;
+const $ = id => document.getElementById(id);
+
+function newGame() {
+  S = {q: Array.from({length: K}, gauss), picks: [], pays: [], done: false};
+  render(); save();
+}
+
+function pull(i) {
+  if (!S || S.done || S.picks.length >= PULLS) return;
+  const r = S.q[i] + gauss();
+  S.picks.push(i); S.pays.push(coins(r));
+  if (S.picks.length >= PULLS) S.done = true;
+  render(i); save();
+}
+
+function render(justPulled) {
+  const n = Array(K).fill(0), sum = Array(K).fill(0), lastPay = Array(K).fill(null);
+  S.picks.forEach((a, t) => { n[a]++; sum[a] += S.pays[t]; lastPay[a] = S.pays[t]; });
+  const best = S.q.indexOf(Math.max(...S.q));
+  const lo = Math.min(...S.q), hi = Math.max(...S.q);
+  $("floor").classList.toggle("done", S.done);
+  $("floor").innerHTML = S.q.map((qv, i) => `
+    <button class="m${S.done && i === best ? " best" : ""}${S.picks.at(-1) === i ? " last" : ""}" id="m${i}" ${S.done ? "disabled" : ""} aria-label="Machine ${i + 1}">
+      <span class="top">${i + 1}</span>
+      <span class="body">
+        <span class="win"><span class="pay">${lastPay[i] ?? "–"}</span></span>
+        <span class="stat"><span>pulls <b>${n[i]}</b></span><span>avg <b>${n[i] ? Math.round(sum[i] / n[i]) : "–"}</b></span></span>
+        <span class="truth"><i style="width:${Math.round(8 + 92 * (qv - lo) / ((hi - lo) || 1))}%"></i></span>
+        <span class="tlabel">true avg <b>${coins(qv)}</b>${i === best ? " · best" : ""}</span>
+      </span>
+      <span class="lever"></span>
+    </button>`).join("");
+  $("pullNo").textContent = `${S.picks.length} / ${PULLS}`;
+  $("coins").textContent = S.pays.reduce((a, b) => a + b, 0).toLocaleString();
+  if (justPulled !== undefined) {
+    const el = $("m" + justPulled);
+    if (el) { el.classList.add("flash", "pulled"); setTimeout(() => el.classList.remove("pulled"), 160); if (!S.done) el.focus({preventScroll: true}); }
+  }
+  showResult();
+}
+
+function showResult() {
+  const box = $("result");
+  if (!S.done) { box.classList.remove("on"); return; }
+  if (!S.res) {
+    const best = Math.max(...S.q);
+    const you = S.picks.reduce((a, i) => a + (best - S.q[i]), 0);
+    const algos = ALGOS.map(al => {
+      let tot = 0, prof = {tried: 0, onBest: 0, settled: 0};
+      for (let s = 0; s < SIMS; s++) {
+        const r = simulate(al.make(), S.q); tot += r.regret;
+        if (al.key === "ucb") { const p = profile(r.picks, S.q); prof.tried += p.tried; prof.onBest += p.onBest; prof.settled += p.settled; }
+      }
+      return {key: al.key, name: al.name, lost: Math.round(SCALE * tot / SIMS), prof: al.key === "ucb" ? {tried: prof.tried / SIMS, onBest: prof.onBest / SIMS, settled: prof.settled / SIMS} : null};
+    });
+    S.res = {you: Math.round(SCALE * you), algos, me: profile(S.picks, S.q)};
+    save();
+  }
+  const {you, algos, me} = S.res, ucb = algos[0];
+  const rows = [{name: "You", lost: you, you: true}, ...algos].sort((a, b) => a.lost - b.lost);
+  const max = Math.max(...rows.map(r => r.lost), 1);
+  $("bars").innerHTML = rows.map(r => `<div class="row${r.you ? " you" : ""}"><span class="name">${r.name}</span><span class="bar"><i style="width:${Math.max(2, 100 * r.lost / max)}%"></i></span><span class="num">${r.lost.toLocaleString()}</span></div>`).join("");
+  const rank = rows.findIndex(r => r.you) + 1, top = rows[0], bestNo = S.q.indexOf(Math.max(...S.q)) + 1;
+  const n = x => x.toLocaleString();
+  let head, lead;
+  if (top.you) { head = "You beat every algorithm."; lead = `You lost ${n(you)} coins, fewer than all ${rows.length - 1} algorithms. UCB lost ${n(ucb.lost)} on average.`; }
+  else if (you < ucb.lost) { head = "You beat UCB."; lead = `You lost ${n(you)} coins to UCB's ${n(ucb.lost)}, placing ${rank} of ${rows.length}. ${top.name} did best, at ${n(top.lost)}.`; }
+  else { head = `${top.name} wins this round.`; lead = top.key === "ucb" ? `You lost ${n(you)} coins; UCB lost ${n(ucb.lost)} on average. You placed ${rank} of ${rows.length}.` : `${top.name} lost the fewest coins (${n(top.lost)}). You lost ${n(you)}, and UCB lost ${n(ucb.lost)}. You placed ${rank} of ${rows.length}.`; }
+  $("verdict").textContent = head;
+  $("lead").textContent = `${lead} The best machine was number ${bestNo}.`;
+  const pct = x => Math.round(100 * x) + "%";
+  $("facts").innerHTML = [
+    ["Machines tried", `${me.tried} / ${K}`, `UCB: ${ucb.prof.tried.toFixed(1)}`],
+    ["Pulls on the best", pct(me.onBest), `UCB: ${pct(ucb.prof.onBest)}`],
+    ["Settled from pull", `#${Math.min(me.settled, PULLS)}`, `UCB: #${Math.round(Math.min(ucb.prof.settled, PULLS))}`],
+  ].map(([l, v, c]) => `<div class="fact"><span>${l}</span><b>${v}</b><em>${c}</em></div>`).join("");
+  S.share = `Can you beat UCB? I lost ${you.toLocaleString()} coins over 100 pulls; UCB lost ${ucb.lost.toLocaleString()} on the same 10 machines. I tried ${me.tried} machines and spent ${pct(me.onBest)} of my pulls on the best one.`;
+  $("shareText").textContent = S.share;
+  if (FORM.url) {
+    const vals = {
+      you, ucb: ucb.lost, tried: me.tried, best: Math.round(100 * me.onBest), settled: Math.min(me.settled, PULLS),
+      picks: S.picks.map(a => a + 1).join(","),
+      machines: S.q.map(q => coins(q)).join(","),
+      algos: algos.map(a => `${a.key}:${a.lost}`).join(","),
+      version: VERSION,
+    };
+    const qs = Object.entries(FORM.fields).filter(([, id]) => id).map(([k, id]) => `${id}=${encodeURIComponent(vals[k])}`).join("&");
+    $("submit").href = `${FORM.url}?usp=pp_url&${qs}`;
+    $("submit").hidden = false; $("submitNote").hidden = false;
+  }
+  box.classList.add("on");
+}
+
+function save() { window.claude?.hot?.snapshot?.(() => S); }
+
+$("floor").addEventListener("click", e => { const m = e.target.closest(".m"); if (m) pull(+m.id.slice(1)); });
+addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || !/^[0-9]$/.test(e.key)) return;
+  pull(e.key === "0" ? 9 : +e.key - 1);
+});
+$("again").addEventListener("click", () => { newGame(); scrollTo({top: 0, behavior: "smooth"}); });
+$("copy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(S.share); $("copy").textContent = "Copied"; }
+  catch { $("copy").textContent = "Select the text above to copy"; }
+  setTimeout(() => $("copy").textContent = "Copy result", 2000);
+});
+
+window.__bandit = {simulate, profile, K, PULLS};
+const start = d => { if (d && Array.isArray(d.q) && d.q.length === K) { S = d; render(); } else newGame(); };
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
