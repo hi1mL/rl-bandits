@@ -1,0 +1,227 @@
+{
+  "games": 13,
+  "beat_ucb": 1,
+  "beat_every_algorithm": 0,
+  "rank_median": 6.0,
+  "ranks": [
+    6,
+    6,
+    6,
+    3,
+    6,
+    6,
+    6,
+    3,
+    2,
+    6,
+    6,
+    6,
+    3
+  ],
+  "median_extra_coins_vs_ucb": 242.4305000000001,
+  "median_extra_ci95": [
+    197.87349999999998,
+    372.1565
+  ],
+  "closest_style_counts": {
+    "UCB": 5,
+    "Softmax": 2,
+    "ε-greedy": 0,
+    "Decaying ε": 6,
+    "Greedy": 0
+  },
+  "table": {
+    "People": {
+      "coins_lost": {
+        "median": 559.0,
+        "min": 288.0,
+        "max": 1419.0
+      },
+      "tried": {
+        "median": 10.0,
+        "min": 8.0,
+        "max": 10.0
+      },
+      "sweep": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "on_best": {
+        "median": 0.34,
+        "min": 0.04,
+        "max": 0.72
+      },
+      "settled": {
+        "median": 65.0,
+        "min": 35.0,
+        "max": 100.0
+      },
+      "switches": {
+        "median": 26.0,
+        "min": 17.0,
+        "max": 64.0
+      }
+    },
+    "UCB": {
+      "coins_lost": {
+        "median": 338.227,
+        "min": 269.1265,
+        "max": 368.3305
+      },
+      "tried": {
+        "median": 10.0,
+        "min": 10.0,
+        "max": 10.0
+      },
+      "sweep": {
+        "median": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "on_best": {
+        "median": 0.55068,
+        "min": 0.28511000000000003,
+        "max": 0.8821100000000002
+      },
+      "settled": {
+        "median": 84.6795,
+        "min": 44.8395,
+        "max": 93.393
+      },
+      "switches": {
+        "median": 36.7315,
+        "min": 14.263,
+        "max": 45.131
+      }
+    },
+    "Softmax": {
+      "coins_lost": {
+        "median": 331.2775,
+        "min": 235.099,
+        "max": 692.6565
+      },
+      "tried": {
+        "median": 6.466,
+        "min": 5.043,
+        "max": 9.852
+      },
+      "sweep": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.004
+      },
+      "on_best": {
+        "median": 0.51397,
+        "min": 0.283265,
+        "max": 0.7806600000000001
+      },
+      "settled": {
+        "median": 85.496,
+        "min": 36.115,
+        "max": 98.477
+      },
+      "switches": {
+        "median": 22.109,
+        "min": 9.5295,
+        "max": 51.219
+      }
+    },
+    "ε-greedy": {
+      "coins_lost": {
+        "median": 406.4235,
+        "min": 233.625,
+        "max": 1134.969
+      },
+      "tried": {
+        "median": 6.192,
+        "min": 5.62,
+        "max": 7.427
+      },
+      "sweep": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.005
+      },
+      "on_best": {
+        "median": 0.40891999999999995,
+        "min": 0.26213,
+        "max": 0.533035
+      },
+      "settled": {
+        "median": 85.9695,
+        "min": 85.129,
+        "max": 86.815
+      },
+      "switches": {
+        "median": 12.711,
+        "min": 11.7705,
+        "max": 15.3705
+      }
+    },
+    "Decaying ε": {
+      "coins_lost": {
+        "median": 432.0785,
+        "min": 297.3545,
+        "max": 931.3795
+      },
+      "tried": {
+        "median": 9.2155,
+        "min": 9.1425,
+        "max": 9.3835
+      },
+      "sweep": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0005
+      },
+      "on_best": {
+        "median": 0.48064000000000007,
+        "min": 0.284655,
+        "max": 0.647125
+      },
+      "settled": {
+        "median": 91.603,
+        "min": 91.139,
+        "max": 92.415
+      },
+      "switches": {
+        "median": 36.368,
+        "min": 34.844,
+        "max": 37.852
+      }
+    },
+    "Greedy": {
+      "coins_lost": {
+        "median": 475.2835,
+        "min": 230.278,
+        "max": 1328.2855
+      },
+      "tried": {
+        "median": 3.164,
+        "min": 1.9865,
+        "max": 5.5965
+      },
+      "sweep": {
+        "median": 0.0005,
+        "min": 0.0,
+        "max": 0.0065
+      },
+      "on_best": {
+        "median": 0.34546999999999994,
+        "min": 0.19398500000000002,
+        "max": 0.48310499999999995
+      },
+      "settled": {
+        "median": 7.988,
+        "min": 3.333,
+        "max": 13.2825
+      },
+      "switches": {
+        "median": 2.168,
+        "min": 0.9875,
+        "max": 5.0405
+      }
+    }
+  }
+}
